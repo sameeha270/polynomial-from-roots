@@ -1,0 +1,123 @@
+import java.math.BigInteger;
+import java.util.*;
+
+public class PolynomialFromRoots {
+
+    public static void main(String[] args) {
+        // Hardcoded input string (second test case)
+        String input = "{\n" +
+                "  \"keys\": {\n" +
+                "    \"n\": 10,\n" +
+                "    \"k\": 7\n" +
+                "  },\n" +
+                "  \"1\": {\"base\": \"6\", \"value\": \"13444211440455345511\"},\n" +
+                "  \"2\": {\"base\": \"15\", \"value\": \"aed7015a346d635\"},\n" +
+                "  \"3\": {\"base\": \"15\", \"value\": \"6aeeb69631c227c\"},\n" +
+                "  \"4\": {\"base\": \"16\", \"value\": \"e1b5e05623d881f\"},\n" +
+                "  \"5\": {\"base\": \"8\", \"value\": \"316034514573652620673\"},\n" +
+                "  \"6\": {\"base\": \"3\", \"value\": \"2122212201122002221120200210011020220200\"},\n" +
+                "  \"7\": {\"base\": \"3\", \"value\": \"20120221122211000100210021102001201112121\"},\n" +
+                "  \"8\": {\"base\": \"6\", \"value\": \"20220554335330240002224253\"},\n" +
+                "  \"9\": {\"base\": \"12\", \"value\": \"45153788322a1255483\"},\n" +
+                "  \"10\": {\"base\": \"7\", \"value\": \"1101613130313526312514143\"}\n" +
+                "}";
+
+        // Extract n and k manually
+        int n = extractInt(input, "\"n\":");
+        int k = extractInt(input, "\"k\":");
+
+        System.out.println("Number of roots (n): " + n);
+        System.out.println("Required roots (k): " + k);
+
+        List<BigInteger> roots = new ArrayList<>();
+
+        // Extract roots for 1 to k
+        for (int i = 1; i <= k; i++) {
+            String baseStr = extractValueForKey(input, "\"" + i + "\":", "\"base\"");
+            String valStr = extractValueForKey(input, "\"" + i + "\":", "\"value\"");
+
+            int base = Integer.parseInt(baseStr);
+            BigInteger root = new BigInteger(valStr, base);
+            roots.add(root);
+            System.out.println("Root " + i + " (base " + base + "): " + valStr + " = " + root);
+        }
+
+        // Compute polynomial coefficients
+        List<BigInteger> coeffs = buildPolynomialFromRoots(roots);
+
+        System.out.println("\nPolynomial coefficients (highest degree to constant):");
+        for (BigInteger c : coeffs) {
+            System.out.println(c);
+        }
+    }
+
+    // Helper to extract int value after a key in the input string
+    private static int extractInt(String input, String key) {
+        int idx = input.indexOf(key);
+        if (idx == -1) return -1;
+        int start = idx + key.length();
+        int end = input.indexOf(",", start);
+        if (end == -1) end = input.indexOf("}", start);
+        String numStr = input.substring(start, end).replaceAll("[^0-9]", "");
+        return Integer.parseInt(numStr);
+    }
+
+    // Helper to extract string value for a subkey inside an object identified by mainKey
+    private static String extractValueForKey(String input, String mainKey, String subKey) {
+        int mainIdx = input.indexOf(mainKey);
+        if (mainIdx == -1) return null;
+        int subIdx = input.indexOf(subKey, mainIdx);
+        if (subIdx == -1) return null;
+        int colonIdx = input.indexOf(":", subIdx);
+        int startQuote = input.indexOf("\"", colonIdx);
+        int endQuote = input.indexOf("\"", startQuote + 1);
+        return input.substring(startQuote + 1, endQuote);
+    }
+
+    // Build monic polynomial coefficients from roots
+    private static List<BigInteger> buildPolynomialFromRoots(List<BigInteger> roots) {
+        // Start with P(x) = 1
+        List<BigInteger> coeffs = new ArrayList<>();
+        coeffs.add(BigInteger.ONE);
+
+        for (BigInteger r : roots) {
+            List<BigInteger> newCoeffs = new ArrayList<>();
+            // New constant term = -r * old constant
+            newCoeffs.add(coeffs.get(0).negate().multiply(r));
+
+            // For each other coefficient
+            for (int i = 1; i < coeffs.size(); i++) {
+                BigInteger val = coeffs.get(i - 1).subtract(coeffs.get(i).multiply(r));
+                newCoeffs.add(val);
+            }
+            // Add highest degree term (leading coefficient remains 1)
+            newCoeffs.add(coeffs.get(coeffs.size() - 1));
+            coeffs = newCoeffs;
+        }
+
+        // Reverse to get highest degree first
+        Collections.reverse(coeffs);
+        return coeffs;
+    }
+}
+Number of roots (n): 10
+Required roots (k): 7
+Root 1 (base 6): 13444211440455345511 = 995085094601491
+Root 2 (base 15): aed7015a346d635 = 320923294898495900
+Root 3 (base 15): 6aeeb69631c227c = 196563650089608567
+Root 4 (base 16): e1b5e05623d881f = 1016509518118225951
+Root 5 (base 8): 316034514573652620673 = 3711974121218449851
+Root 6 (base 3): 2122212201122002221120200210011020220200 = 10788619898233492461
+Root 7 (base 3): 20120221122211000100210021102001201112121 = 26709394976508342463
+
+Polynomial coefficients (highest degree to constant):
+1
+-42744980544161216684
+491196794452036188711731121904789704897
+-1750015510399802659018619826489058347218651671742010084868
+1896953661197784192851619304941891141217656636090734451478146380932600517747
+-659422982387496339364177349268600659447242228929995566267403461578162207055624230394726655964
+69242722857828950075440340313513423414802084042502172234667464543624790120201149174548909532528617931486933771
+-68251311922474227931291131263381395876233236117406283186409459444825993094514406289867143593522348021427278506790766073198900
+
+=== Code Execution Successful ===
